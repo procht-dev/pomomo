@@ -12,10 +12,12 @@ function getSelectedBlockType() {
 
 saveBtn.addEventListener('click', () => {
   const type = getSelectedBlockType();
+  const rawMins = parseInt(blockMinutesEl.value, 10);
+  const duration = Math.max(1, Math.min(360, isNaN(rawMins) ? (type === 'task' ? 25 : 5) : rawMins));
   const block = {
     type,
     label: blockNameEl.value.trim() || (type === 'task' ? 'New task' : 'Break'),
-    duration: blockMinutesEl.value,
+    duration,
   };
 
   window.electronAPI.submitAddBlock(block);

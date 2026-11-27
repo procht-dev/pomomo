@@ -266,7 +266,20 @@ function renderQueue() {
   endTimeEl.textContent = `Ends at ${formattedEndTime}`;
 
   if (!state.steps.length) {
-    queueEl.innerHTML = '<p class="empty-state">No blocks yet. Click "+ Add block" below to start building your flow.</p>';
+    queueEl.innerHTML = `
+      <div class="empty-queue-container">
+        <div class="empty-queue-icon">✨</div>
+        <p class="empty-queue-title">Your queue is empty</p>
+        <p class="empty-queue-subtitle">Build your custom routine with focus intervals and recharge breaks.</p>
+        <button id="empty-add-block-btn" class="primary-btn empty-queue-action-btn">+ Add first block</button>
+      </div>
+    `;
+    const emptyBtn = document.getElementById('empty-add-block-btn');
+    if (emptyBtn) {
+      emptyBtn.addEventListener('click', () => {
+        window.electronAPI.openAddBlockWindow();
+      });
+    }
     return;
   }
 
@@ -310,6 +323,12 @@ function renderQueue() {
     item.addEventListener('dragstart', (event) => {
       event.dataTransfer.setData('text/plain', step.id);
       event.dataTransfer.effectAllowed = 'move';
+      item.classList.add('dragging');
+    });
+
+    item.addEventListener('dragend', () => {
+      item.classList.remove('dragging');
+      document.querySelectorAll('.queue-item.drag-over').forEach((el) => el.classList.remove('drag-over'));
     });
 
     item.addEventListener('dragover', (event) => {
@@ -317,8 +336,23 @@ function renderQueue() {
       event.dataTransfer.dropEffect = 'move';
     });
 
+    item.addEventListener('dragenter', (event) => {
+      event.preventDefault();
+      const dragging = document.querySelector('.queue-item.dragging');
+      if (dragging && dragging !== item) {
+        item.classList.add('drag-over');
+      }
+    });
+
+    item.addEventListener('dragleave', (event) => {
+      if (!item.contains(event.relatedTarget)) {
+        item.classList.remove('drag-over');
+      }
+    });
+
     item.addEventListener('drop', (event) => {
       event.preventDefault();
+      item.classList.remove('drag-over');
       const draggedId = event.dataTransfer.getData('text/plain');
       if (draggedId && draggedId !== step.id) {
         reorderSteps(draggedId, step.id);
@@ -451,6 +485,11 @@ saveEditBtn.addEventListener('click', () => {
 
 cancelEditBtn.addEventListener('click', closeEditModal);
 closeEditBtn.addEventListener('click', closeEditModal);
+editBlockModal.addEventListener('click', (e) => {
+  if (e.target === editBlockModal) {
+    closeEditModal();
+  }
+});
 
 // Timer & Countdown Management (Drift-Free Timestamps)
 function updatePlayPauseButton() {
@@ -813,7 +852,8 @@ clearQueueBtn.addEventListener('click', () => {
 
 // Presets Panel Interactions
 presetsToggleBtn.addEventListener('click', () => {
-  presetsPanel.classList.toggle('hidden');
+  const isHidden = presetsPanel.classList.toggle('hidden');
+  presetsToggleBtn.classList.toggle('active', !isHidden);
   savePresetForm.classList.add('hidden');
   renderPresets();
 });
@@ -910,14 +950,6 @@ window.electronAPI.onBlockAdded((block) => {
   renderQueue();
   updateTimerView();
   saveState();
-});
-
-window.electronAPI.onTimerAction((action) => {
-  if (action === 'continue') {
-    advanceToNextBlock(false);
-  } else if (action === 'pause') {
-    advanceToNextBlock(true);
-  }
 });
 
 window.electronAPI.onSettingUpdated((key, value) => {

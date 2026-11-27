@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Notification, powerMonitor, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Notification, powerMonitor, screen, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -168,6 +168,15 @@ function createWindow() {
 
   mainWindow.on('closed', () => {
     mainWindow = null;
+    if (notificationWindow && !notificationWindow.isDestroyed()) {
+      notificationWindow.close();
+    }
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+      settingsWindow.close();
+    }
+    if (addBlockWindow && !addBlockWindow.isDestroyed()) {
+      addBlockWindow.close();
+    }
   });
 
   if (process.env.NODE_ENV === 'development') {
@@ -239,23 +248,54 @@ function createSettingsWindow() {
   });
 }
 
+function getToastPosition(width, height) {
+  let display;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    try {
+      display = screen.getDisplayMatching(mainWindow.getBounds());
+    } catch (_) {
+      display = screen.getPrimaryDisplay();
+    }
+  } else {
+    display = screen.getPrimaryDisplay();
+  }
+
+  const workArea = (display && display.workArea) ? display.workArea : { x: 0, y: 0, width: 1920, height: 1080 };
+  const margin = 20;
+  const x = Math.round(workArea.x + workArea.width - width - margin);
+  const y = Math.round(workArea.y + margin);
+  return { x, y };
+}
+
 function createNotificationWindow(finishedStep) {
+  const TOAST_WIDTH = 350;
+  const TOAST_HEIGHT = 135;
+
   if (notificationWindow && !notificationWindow.isDestroyed()) {
-    notificationWindow.focus();
+    const { x, y } = getToastPosition(TOAST_WIDTH, TOAST_HEIGHT);
+    notificationWindow.setPosition(x, y);
+    notificationWindow.showInactive();
+    notificationWindow.webContents.send('notification-data', finishedStep);
     return;
   }
 
+  const { x, y } = getToastPosition(TOAST_WIDTH, TOAST_HEIGHT);
+
   notificationWindow = new BrowserWindow({
-    width: 420,
-    height: 220,
+    width: TOAST_WIDTH,
+    height: TOAST_HEIGHT,
+    x,
+    y,
     resizable: false,
     frame: false,
-    title: 'Block finished',
-    parent: mainWindow && !mainWindow.isDestroyed() ? mainWindow : null,
-    modal: true,
+    transparent: true,
+    hasShadow: false,
     alwaysOnTop: true,
+    skipTaskbar: true,
+    title: 'Block finished',
     icon: APP_ICON_PATH,
-    backgroundColor: getThemeBg(),
+    backgroundColor: '#00000000',
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -268,6 +308,7 @@ function createNotificationWindow(finishedStep) {
   notificationWindow.loadFile('finished-notification.html');
   notificationWindow.once('ready-to-show', () => {
     if (notificationWindow && !notificationWindow.isDestroyed()) {
+      notificationWindow.showInactive();
       notificationWindow.webContents.send('notification-data', finishedStep);
     }
   });
@@ -279,6 +320,21 @@ function createNotificationWindow(finishedStep) {
 // ==========================================
 // 4. Secure IPC Handlers with Schema Validation
 // ==========================================
+
+const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{3,8}$/;
+function isValidHexColor(color) {
+  return typeof color === 'string' && HEX_COLOR_REGEX.test(color.trim());
+}
+
+function sanitizeStep(step) {
+  if (!step || typeof step !== 'object') return null;
+  return {
+    id: typeof step.id === 'string' ? step.id.slice(0, 100) : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    type: step.type === 'break' ? 'break' : 'task',
+    label: typeof step.label === 'string' ? step.label.slice(0, 80).trim() || 'Task' : 'Task',
+    duration: Math.max(1, Math.min(360, Number(step.duration) || 25)),
+  };
+}
 
 // Window Actions
 ipcMain.on('open-add-block-window', (event) => {
@@ -331,16 +387,32 @@ ipcMain.on('update-setting', (event, key, value) => {
   // Key validations
   if (key === 'volume' && (typeof value !== 'number' || value < 0 || value > 100)) return;
   if (['autoStartTask', 'soundEnabled', 'nativeNotification'].includes(key) && typeof value !== 'boolean') return;
-  if (key === 'theme' && (typeof value !== 'object' || !value)) return;
+
+  if (key === 'theme') {
+    if (typeof value !== 'object' || !value) return;
+    const sanitizedTheme = {};
+    if (typeof value.name === 'string') {
+      sanitizedTheme.name = value.name.slice(0, 50);
+    }
+    const colorKeys = ['bgMain', 'cardBg', 'accentColor', 'taskColor', 'breakColor', 'textColor'];
+    for (const ck of colorKeys) {
+      if (isValidHexColor(value[ck])) {
+        sanitizedTheme[ck] = value[ck].trim();
+      } else if (settings.theme && isValidHexColor(settings.theme[ck])) {
+        sanitizedTheme[ck] = settings.theme[ck];
+      }
+    }
+    value = sanitizedTheme;
+  }
 
   settings[key] = value;
   safeWriteJson(SETTINGS_FILE, settings);
 
-  if (key === 'theme' && value && value.bgMain) {
+  if (key === 'theme' && value && isValidHexColor(value.bgMain)) {
     clearTimeout(themeUpdateTimer);
     themeUpdateTimer = setTimeout(() => {
       BrowserWindow.getAllWindows().forEach((win) => {
-        if (!win.isDestroyed()) {
+        if (!win.isDestroyed() && win !== notificationWindow) {
           try { win.setBackgroundColor(value.bgMain); } catch (_) {}
         }
       });
@@ -363,7 +435,27 @@ ipcMain.handle('get-queue-state', (event) => {
 ipcMain.handle('save-queue-state', (event, queueState) => {
   if (!isAuthorizedSender(event)) return false;
   if (!queueState || typeof queueState !== 'object') return false;
-  return safeWriteJson(QUEUE_STATE_FILE, queueState);
+
+  const rawSteps = Array.isArray(queueState.steps) ? queueState.steps.slice(0, 500) : [];
+  const sanitizedSteps = [];
+  for (const s of rawSteps) {
+    const sanitized = sanitizeStep(s);
+    if (sanitized) sanitizedSteps.push(sanitized);
+  }
+
+  const sanitizedFinished = Array.isArray(queueState.finishedIds)
+    ? queueState.finishedIds.filter((id) => typeof id === 'string').slice(0, 500)
+    : [];
+
+  const sanitizedQueueState = {
+    steps: sanitizedSteps,
+    activeId: typeof queueState.activeId === 'string' ? queueState.activeId.slice(0, 100) : null,
+    finishedIds: sanitizedFinished,
+    remainingSeconds: Math.max(0, Math.min(86400, Number(queueState.remainingSeconds) || 0)),
+    isPaused: typeof queueState.isPaused === 'boolean' ? queueState.isPaused : true,
+  };
+
+  return safeWriteJson(QUEUE_STATE_FILE, sanitizedQueueState);
 });
 
 // Atomic Presets Handlers (Disk-Backed)
@@ -376,19 +468,32 @@ ipcMain.handle('get-presets', (event) => {
 ipcMain.handle('save-presets', (event, presets) => {
   if (!isAuthorizedSender(event)) return false;
   if (!Array.isArray(presets)) return false;
-  return safeWriteJson(PRESETS_FILE, presets);
+
+  const sanitizedPresets = [];
+  const slicePresets = presets.slice(0, 50);
+  for (const p of slicePresets) {
+    if (!p || typeof p !== 'object') continue;
+    const rawSteps = Array.isArray(p.steps) ? p.steps.slice(0, 100) : [];
+    const sanitizedSteps = [];
+    for (const s of rawSteps) {
+      const sanitized = sanitizeStep(s);
+      if (sanitized) sanitizedSteps.push(sanitized);
+    }
+    sanitizedPresets.push({
+      id: typeof p.id === 'string' ? p.id.slice(0, 100) : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      name: typeof p.name === 'string' ? p.name.slice(0, 80).trim() || 'Preset' : 'Preset',
+      steps: sanitizedSteps,
+    });
+  }
+
+  return safeWriteJson(PRESETS_FILE, sanitizedPresets);
 });
 
 // Block Creation
 ipcMain.on('add-block-submit', (event, block) => {
   if (!isAuthorizedSender(event)) return;
-  if (!block || typeof block !== 'object') return;
-
-  const sanitizedBlock = {
-    type: block.type === 'break' ? 'break' : 'task',
-    label: typeof block.label === 'string' ? block.label.slice(0, 80).trim() : 'Task',
-    duration: Math.max(1, Math.min(360, Number(block.duration) || 25)),
-  };
+  const sanitizedBlock = sanitizeStep(block);
+  if (!sanitizedBlock) return;
 
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('block-added', sanitizedBlock);
@@ -407,16 +512,6 @@ ipcMain.on('open-timer-notification', (event, step) => {
     label: step && typeof step.label === 'string' ? step.label.slice(0, 80) : 'Step',
   };
   createNotificationWindow(safeStep);
-});
-
-ipcMain.on('timer-action', (event, action) => {
-  if (!isAuthorizedSender(event)) return;
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('timer-action', action === 'continue' ? 'continue' : 'pause');
-  }
-  if (notificationWindow && !notificationWindow.isDestroyed()) {
-    notificationWindow.close();
-  }
 });
 
 ipcMain.on('show-native-notification', (event, payload) => {

@@ -3,12 +3,27 @@
 
   function isColorDark(hex) {
     if (!hex || typeof hex !== 'string' || !hex.startsWith('#')) return false;
-    const c = hex.replace('#', '');
+    let c = hex.replace('#', '').trim();
+    if (c.length === 3) {
+      c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+    }
     const r = parseInt(c.substring(0, 2), 16) || 0;
     const g = parseInt(c.substring(2, 4), 16) || 0;
     const b = parseInt(c.substring(4, 6), 16) || 0;
     const brightness = (r * 299 + g * 587 + b * 114) / 1000;
     return brightness < 135;
+  }
+
+  function getHexTint(hex, alphaHex) {
+    if (!hex || typeof hex !== 'string') return hex;
+    let clean = hex.trim();
+    if (clean.length === 4) {
+      clean = '#' + clean[1] + clean[1] + clean[2] + clean[2] + clean[3] + clean[3];
+    }
+    if (clean.length === 7) {
+      return clean + alphaHex;
+    }
+    return clean;
   }
 
   function applyTheme(theme) {
@@ -22,16 +37,23 @@
       root.style.setProperty('--border-focus', theme.accentColor);
     }
     if (theme.taskColor) root.style.setProperty('--task-bg', theme.taskColor);
-    if (theme.breakColor) {
-      root.style.setProperty('--break-accent', theme.breakColor);
-      root.style.setProperty('--break-border', theme.breakColor + '40');
-    }
-    if (theme.textColor) {
-      root.style.setProperty('--text-primary', theme.textColor);
-    }
 
     const isDark = isColorDark(theme.bgMain);
+
+    if (theme.breakColor) {
+      root.style.setProperty('--break-accent', theme.breakColor);
+      root.style.setProperty('--break-border', getHexTint(theme.breakColor, '40'));
+      if (isDark) {
+        root.style.setProperty('--break-bg', getHexTint(theme.breakColor, '18'));
+        root.style.setProperty('--break-badge-bg', getHexTint(theme.breakColor, '28'));
+      } else {
+        root.style.setProperty('--break-bg', getHexTint(theme.breakColor, '14'));
+        root.style.setProperty('--break-badge-bg', getHexTint(theme.breakColor, '22'));
+      }
+    }
+
     if (isDark) {
+      root.style.colorScheme = 'dark';
       root.classList.add('dark-theme');
       root.style.setProperty('--border-color', 'rgba(255, 255, 255, 0.12)');
       root.style.setProperty('--secondary-bg', 'rgba(255, 255, 255, 0.08)');
@@ -39,6 +61,7 @@
       root.style.setProperty('--text-secondary', '#A49AB8');
       root.style.setProperty('--text-primary', theme.textColor || '#F1EEF8');
     } else {
+      root.style.colorScheme = 'light';
       root.classList.remove('dark-theme');
       root.style.setProperty('--border-color', '#F6DFDF');
       root.style.setProperty('--secondary-bg', '#FBEFEF');

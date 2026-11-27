@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --bg-main: #FCF8F8;
   --card-bg: #ffffff;
   --border-color: #F6DFDF;
@@ -15,6 +15,7 @@
   --break-bg: #F3F9F6;
   --break-border: #D8EFE4;
   --break-accent: #48A87C;
+  --break-badge-bg: #DDF3E8;
   --shadow-sm: 0 4px 12px rgba(220, 150, 150, 0.08);
   --shadow-md: 0 10px 28px rgba(225, 140, 140, 0.14);
 }
@@ -46,6 +47,17 @@ input,
 select {
   font: inherit;
   -webkit-app-region: no-drag;
+}
+
+/* Accessibility & Keyboard Focus */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+.preset-chip:focus-visible,
+.item-action-btn:focus-visible,
+.footer-support-btn:focus-visible {
+  outline: 2px solid var(--primary-accent);
+  outline-offset: 2px;
 }
 
 /* App Shell */
@@ -134,11 +146,12 @@ select {
 }
 
 .window-control-btn.active {
-  background: var(--primary-accent);
+  background: var(--primary-accent) !important;
 }
 
-.window-control-btn.active img {
-  filter: brightness(2);
+.window-control-btn.active img,
+.dark-theme .window-control-btn.active img {
+  filter: brightness(0) invert(1) !important;
 }
 
 .window-control-btn img {
@@ -150,6 +163,20 @@ select {
 .dark-theme .drag-handle,
 .dark-theme .app-logo {
   filter: invert(0.85) brightness(1.2);
+}
+
+/* Button Tactile Active States */
+.primary-btn:active,
+.secondary-btn:active,
+.ghost-btn:active,
+.pill-btn:active,
+.window-control-btn:active,
+.item-action-btn:active,
+.preset-chip:active,
+.support-action-btn:active,
+.footer-support-btn:active,
+.save-preset-btn:active {
+  transform: scale(0.96);
 }
 
 /* Buttons */
@@ -319,7 +346,7 @@ select {
 }
 
 .step-badge.break-mode {
-  background: var(--break-bg, #E8F7F0);
+  background: var(--break-badge-bg, var(--break-border, var(--secondary-bg)));
   color: var(--break-accent);
 }
 
@@ -651,6 +678,17 @@ select {
   position: relative;
 }
 
+.queue-item.dragging {
+  opacity: 0.45;
+  border-style: dashed;
+  border-color: var(--primary-accent);
+}
+
+.queue-item.drag-over {
+  border-top: 3px solid var(--primary-accent);
+  transform: translateY(2px);
+}
+
 .queue-item:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
@@ -663,7 +701,7 @@ select {
 
 .queue-item.break {
   border-left: 4px solid var(--break-accent);
-  background: var(--break-bg);
+  background: var(--break-bg, var(--card-bg));
 }
 
 .queue-item.current {
@@ -673,7 +711,7 @@ select {
 
 .queue-item.current.break {
   border-color: var(--break-accent);
-  box-shadow: 0 0 0 2px rgba(72, 168, 124, 0.2);
+  box-shadow: 0 0 0 2px var(--break-border, rgba(72, 168, 124, 0.2));
 }
 
 .queue-item.finished {
@@ -705,7 +743,7 @@ select {
 }
 
 .queue-item.break .queue-badge {
-  background: #DDF3E8;
+  background: var(--break-badge-bg, var(--break-border, var(--secondary-bg)));
   color: var(--break-accent);
 }
 
@@ -764,8 +802,8 @@ select {
 }
 
 .item-action-btn.delete-btn:hover {
-  background: #FFEBEB;
-  color: #E24848;
+  background: rgba(226, 72, 72, 0.15);
+  color: #FF5A5A;
 }
 
 .queue-order {
@@ -783,6 +821,45 @@ select {
   color: var(--text-secondary);
   font-size: 0.85rem;
   padding: 24px 10px;
+}
+
+.empty-queue-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 12px;
+  margin: auto;
+  gap: 6px;
+}
+
+.empty-queue-icon {
+  font-size: 1.8rem;
+  line-height: 1;
+  margin-bottom: 2px;
+  opacity: 0.85;
+}
+
+.empty-queue-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.empty-queue-subtitle {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin: 0;
+  max-width: 230px;
+  line-height: 1.35;
+}
+
+.empty-queue-action-btn {
+  margin-top: 6px;
+  font-size: 0.76rem;
+  padding: 5px 12px;
 }
 
 .queue-card.collapsed .queue-list,
@@ -899,10 +976,20 @@ select {
   gap: 14px;
 }
 
-.modal-header {
+.modal-header,
+.settings-window-header,
+.notification-card .window-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  -webkit-app-region: drag;
+}
+
+.window-close-btn,
+.settings-close-btn,
+.modal-header button,
+.settings-window-header button {
+  -webkit-app-region: no-drag;
 }
 
 .edit-modal-form {
@@ -1115,6 +1202,12 @@ select {
   box-shadow: var(--shadow-sm);
 }
 
+.theme-preset-chip.active {
+  border-color: var(--primary-accent);
+  background: var(--secondary-bg);
+  box-shadow: inset 0 0 0 1.5px var(--primary-accent);
+}
+
 .theme-preview-dot {
   width: 10px;
   height: 10px;
@@ -1284,58 +1377,214 @@ select {
   box-shadow: inset 0 0 0 2px var(--border-focus);
 }
 
+.type-card input[value="task"]:checked + .type-card-content .type-title {
+  color: var(--primary-accent);
+}
+
 .type-card input[value="break"]:checked + .type-card-content {
   border-color: var(--break-accent);
   background: var(--break-bg, var(--secondary-bg));
   box-shadow: inset 0 0 0 2px var(--break-border);
 }
 
-/* Notification Window */
+.type-card input[value="break"]:checked + .type-card-content .type-title {
+  color: var(--break-accent);
+}
+
+/* Notification / Toast Window */
 .notification-body {
+  margin: 0;
+  padding: 8px;
+  width: 100vw;
+  height: 100vh;
+  background: transparent !important;
+  color: var(--text-primary);
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
-  padding: 16px;
-  background: var(--bg-main, #FCF8F8);
-  color: var(--text-primary);
-  box-sizing: border-box;
+  overflow: hidden;
+  user-select: none;
 }
 
 .notification-card {
   width: 100%;
-  max-width: 380px;
+  height: 100%;
   background: var(--card-bg, #ffffff);
   border: 1px solid var(--border-color);
-  border-radius: 18px;
-  padding: 20px;
-  box-shadow: var(--shadow-md);
+  border-radius: 16px;
+  padding: 12px 14px 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16), 0 3px 8px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  color: var(--text-primary);
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  animation: toast-slide-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.notification-label {
-  font-size: 1.1rem;
+.dark-theme .notification-card {
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+
+.notification-card.dismissing {
+  animation: toast-slide-out 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-slide-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+
+.toast-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  -webkit-app-region: drag;
+}
+
+.toast-badge-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toast-icon {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.toast-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--secondary-bg);
+  color: var(--primary-accent);
+}
+
+.toast-badge.break-mode {
+  background: var(--break-badge-bg, var(--break-border, var(--secondary-bg)));
+  color: var(--break-accent);
+}
+
+.toast-close-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: all 0.15s ease;
+  -webkit-app-region: no-drag;
+}
+
+.toast-close-btn:hover {
+  background: var(--secondary-hover);
+  color: var(--text-primary);
+  transform: scale(1.08);
+}
+
+.toast-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 1px 0;
+}
+
+.toast-title {
+  font-size: 0.95rem;
   font-weight: 700;
   color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
 }
 
-.notification-message {
-  margin: 4px 0 0;
-  font-size: 0.9rem;
+.toast-message {
+  margin: 0;
+  font-size: 0.77rem;
   color: var(--text-secondary);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.notification-actions {
+.toast-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 6px;
+  align-items: center;
+  margin-top: 2px;
 }
 
-.notification-actions button {
-  min-width: 90px;
+.ok-action-btn {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 18px;
+  min-width: 72px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  -webkit-app-region: no-drag;
+}
+
+.ok-action-btn.break-btn {
+  background: var(--break-accent) !important;
+}
+
+.ok-action-btn.break-btn:hover {
+  filter: brightness(1.08);
+}
+
+/* Toast Auto-Dismiss Progress Indicator */
+.toast-progress-track {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.dark-theme .toast-progress-track {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.toast-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--primary-accent);
+  transform-origin: left;
+}
+
+.toast-card.break-mode .toast-progress-fill {
+  background: var(--break-accent);
 }
 
 .window-close-btn {

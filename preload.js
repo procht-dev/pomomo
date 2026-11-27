@@ -43,8 +43,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   openTimerNotification: (step) => ipcRenderer.send('open-timer-notification', step),
   showNativeNotification: (payload) => ipcRenderer.send('show-native-notification', payload),
   onNotificationData: createListener('notification-data'),
-  submitTimerAction: (action) => ipcRenderer.send('timer-action', action),
-  onTimerAction: createListener('timer-action'),
 
   // OS Power Events (Sleep/Wake)
   onPowerSuspend: createListener('power-suspend'),

@@ -2,6 +2,7 @@
   "name": "pomomo",
   "version": "1.0.0",
   "description": "Pomodoro planner with draggable task and break blocks",
+  "author": "Pomomo",
   "productName": "Pomomo",
   "main": "main.js",
   "scripts": {

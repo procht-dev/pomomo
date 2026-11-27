@@ -83,6 +83,32 @@ function applyThemePreview(theme) {
   }
 }
 
+function detectMatchingPreset(theme) {
+  if (!theme) return null;
+  for (const [key, preset] of Object.entries(THEME_PRESETS)) {
+    if (
+      preset.bgMain.toLowerCase() === (theme.bgMain || '').toLowerCase() &&
+      preset.cardBg.toLowerCase() === (theme.cardBg || '').toLowerCase() &&
+      preset.accentColor.toLowerCase() === (theme.accentColor || '').toLowerCase() &&
+      preset.taskColor.toLowerCase() === (theme.taskColor || '').toLowerCase() &&
+      preset.breakColor.toLowerCase() === (theme.breakColor || '').toLowerCase()
+    ) {
+      return key;
+    }
+  }
+  return null;
+}
+
+function updateActivePresetChip(themeKey) {
+  themePresetBtns.forEach((btn) => {
+    if (themeKey && btn.dataset.theme === themeKey) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+}
+
 function updateInputsFromTheme(theme) {
   if (!theme) return;
   themeBgInput.value = theme.bgMain || '#FCF8F8';
@@ -99,6 +125,8 @@ function updateInputsFromTheme(theme) {
 
   themeBreakInput.value = theme.breakColor || '#48A87C';
   themeBreakVal.textContent = (theme.breakColor || '#48A87C').toUpperCase();
+
+  updateActivePresetChip(detectMatchingPreset(theme));
 }
 
 let themeIpcDebounceTimer = null;
@@ -134,10 +162,23 @@ soundEnabledInput.addEventListener('change', () => {
   window.electronAPI.updateSetting('soundEnabled', soundEnabledInput.checked);
 });
 
+const testChime = new Audio('assets/audio/finish.mp3');
+
 soundVolumeInput.addEventListener('input', () => {
   const val = Number(soundVolumeInput.value);
   volumeValEl.textContent = `${val}%`;
   window.electronAPI.updateSetting('volume', val);
+});
+
+soundVolumeInput.addEventListener('change', () => {
+  const val = Number(soundVolumeInput.value);
+  if (soundEnabledInput.checked && val > 0) {
+    try {
+      testChime.volume = Math.max(0, Math.min(1, val / 100));
+      testChime.currentTime = 0;
+      testChime.play().catch(() => {});
+    } catch (_) {}
+  }
 });
 
 nativeNotificationInput.addEventListener('change', () => {
@@ -149,30 +190,35 @@ themeBgInput.addEventListener('input', () => {
   activeTheme.bgMain = themeBgInput.value;
   activeTheme.textColor = isColorDark(themeBgInput.value) ? '#F1EEF8' : '#382A2A';
   themeBgVal.textContent = themeBgInput.value.toUpperCase();
+  updateActivePresetChip(detectMatchingPreset(activeTheme));
   dispatchThemeUpdate(false);
 });
 
 themeCardInput.addEventListener('input', () => {
   activeTheme.cardBg = themeCardInput.value;
   themeCardVal.textContent = themeCardInput.value.toUpperCase();
+  updateActivePresetChip(detectMatchingPreset(activeTheme));
   dispatchThemeUpdate(false);
 });
 
 themeAccentInput.addEventListener('input', () => {
   activeTheme.accentColor = themeAccentInput.value;
   themeAccentVal.textContent = themeAccentInput.value.toUpperCase();
+  updateActivePresetChip(detectMatchingPreset(activeTheme));
   dispatchThemeUpdate(false);
 });
 
 themeTaskInput.addEventListener('input', () => {
   activeTheme.taskColor = themeTaskInput.value;
   themeTaskVal.textContent = themeTaskInput.value.toUpperCase();
+  updateActivePresetChip(detectMatchingPreset(activeTheme));
   dispatchThemeUpdate(false);
 });
 
 themeBreakInput.addEventListener('input', () => {
   activeTheme.breakColor = themeBreakInput.value;
   themeBreakVal.textContent = themeBreakInput.value.toUpperCase();
+  updateActivePresetChip(detectMatchingPreset(activeTheme));
   dispatchThemeUpdate(false);
 });
 
