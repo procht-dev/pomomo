@@ -1,3 +1,39 @@
+# Dependencies
 node_modules/
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+src-tauri/gen/schemas/
+src-tauri/WixTools/
+**/*.rs.bk
+*.pdb
+
+# Mobile build artifacts (future iOS / Android targets)
+src-tauri/gen/android/app/build/
+src-tauri/gen/android/.gradle/
+src-tauri/gen/apple/build/
+*.keystore
+*.jks
+*.xcarchive
+*.xcuserstate
+
+# Bundles & installers
 dist/
+*.msi
+*.exe
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor & OS files
 .vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp

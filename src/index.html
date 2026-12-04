@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Pomomo</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app-api.js"></script>
+    <script src="theme.js"></script>
+    <script src="creator-config.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Titlebar Header -->
+      <header id="app-header" class="window-header app-titlebar" data-tauri-drag-region>
+        <div class="window-title-group" data-tauri-drag-region>
+          <img src="assets/icons/timer.png" alt="" class="app-logo" draggable="false" data-tauri-drag-region />
+          <div class="window-title" data-tauri-drag-region>Pomomo</div>
+        </div>
+        <div class="window-controls">
+          <button id="minimize-btn" type="button" class="window-control-btn" aria-label="Minimize window" title="Minimize">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+          <button id="pin-btn" type="button" class="window-control-btn" aria-label="Pin window always on top" aria-pressed="false" title="Always on top">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 17v5"></path>
+              <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path>
+            </svg>
+          </button>
+          <button id="settings-btn" type="button" class="window-control-btn" aria-label="Open settings" title="Settings">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+          <button id="close-window-btn" type="button" class="window-control-btn" aria-label="Close window" title="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main id="app-main" class="app-main">
+        <!-- Main Timer Card -->
+        <section id="timer-card" class="timer-card" aria-label="Timer">
+          <div class="timer-header">
+            <div id="current-step" class="current-step">No session active</div>
+          </div>
+
+          <!-- Circular Dial Container -->
+          <div class="timer-dial-wrapper">
+            <svg class="progress-ring" width="168" height="168" viewBox="0 0 168 168" aria-hidden="true">
+              <circle class="progress-ring-track" cx="84" cy="84" r="74" />
+              <circle id="progress-ring-bar" class="progress-ring-bar" cx="84" cy="84" r="74" />
+            </svg>
+            <div class="timer-dial-center">
+              <div id="time-display" class="time-display">00:00</div>
+              <div id="step-badge" class="step-badge" aria-live="polite">Ready</div>
+            </div>
+          </div>
+
+          <div class="timer-summary">
+            <span id="total-duration">Total: 0 min</span>
+            <span id="end-time">Ends at --</span>
+          </div>
+
+          <div class="timer-actions">
+            <button id="play-pause-btn" type="button" class="primary-btn">Start</button>
+            <button id="skip-btn" type="button" class="secondary-btn">Skip</button>
+            <button id="reset-btn" type="button" class="ghost-btn" title="Reset current block">Reset</button>
+          </div>
+
+          <!-- Session Completed Overlay Banner -->
+          <div id="session-completed-banner" class="session-completed-banner hidden" role="status" aria-live="polite">
+            <div class="celebrate-badge">🎉 Session Complete!</div>
+            <p id="completed-stats-text" class="completed-stats-text">All blocks finished. Outstanding focus!</p>
+            <div class="completed-actions">
+              <button id="repeat-session-btn" type="button" class="secondary-btn">Restart</button>
+              <button id="support-creator-btn" type="button" class="pill-btn support-pill-btn" title="Support the maker">☕ Tip Maker</button>
+              <button id="dismiss-completed-btn" type="button" class="ghost-btn">Dismiss</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Queue Card -->
+        <section class="queue-card" aria-label="Session queue">
+          <div class="queue-header">
+            <div class="queue-title-group">
+              <h2>Session queue</h2>
+              <span id="queue-count-badge" class="queue-count-badge">0</span>
+            </div>
+            <div class="queue-header-actions">
+              <button id="presets-toggle-btn" type="button" class="pill-btn" aria-expanded="false" aria-controls="presets-panel" title="Quick presets">+ Presets</button>
+              <button id="clear-queue-btn" type="button" class="pill-btn" title="Clear queue">Clear</button>
+              <button id="toggle-queue-btn" type="button" class="pill-btn" aria-expanded="true" aria-controls="queue">Hide</button>
+            </div>
+          </div>
+
+          <!-- Presets Panel -->
+          <div id="presets-panel" class="presets-panel hidden">
+            <div class="presets-top-bar">
+              <button id="save-preset-btn" type="button" class="save-preset-btn" title="Save current session queue as a preset">
+                ★ Save Current Session as Preset
+              </button>
+            </div>
+
+            <!-- Inline Preset Naming Input -->
+            <div id="save-preset-form" class="save-preset-form hidden">
+              <input id="preset-name-input" type="text" placeholder="Preset name (e.g. Focus Sprint)" maxlength="32" aria-label="Preset name" />
+              <div class="preset-form-actions">
+                <button id="cancel-preset-save-btn" type="button" class="ghost-btn">Cancel</button>
+                <button id="confirm-preset-save-btn" type="button" class="primary-btn">Save</button>
+              </div>
+            </div>
+
+            <div class="presets-list-section">
+              <span class="presets-title">Saved Presets:</span>
+              <div id="presets-chips" class="presets-chips"></div>
+            </div>
+          </div>
+
+          <div id="queue" class="queue-list" role="list" aria-label="Session blocks"></div>
+        </section>
+
+        <!-- Add Block Card -->
+        <section class="add-block-card" aria-label="Add time block">
+          <div class="add-block-content">
+            <div>
+              <h2>Add time block</h2>
+              <p>Custom task or break period</p>
+            </div>
+            <button id="open-add-block-btn" type="button" class="primary-btn add-btn">+ Add block</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- Keyboard Shortcuts Hint Footer -->
+      <footer id="app-footer" class="shortcuts-hint">
+        <div class="shortcuts-group">
+          <span><kbd>Space</kbd> Start / Pause</span>
+          <span><kbd>S</kbd> Skip</span>
+          <span><kbd>R</kbd> Reset</span>
+        </div>
+        <button id="footer-support-btn" type="button" class="footer-support-btn" title="Support the maker">☕ Support</button>
+      </footer>
+
+      <!-- Inline Edit Block Modal Backdrop -->
+      <div id="edit-block-modal" class="inline-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+        <div class="inline-modal-card">
+          <div class="window-header modal-header">
+            <div id="edit-modal-title" class="window-title">Edit block</div>
+            <button id="close-edit-btn" type="button" class="window-close-btn" aria-label="Close edit dialog" title="Close">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="edit-block-name">Name</label>
+            <input id="edit-block-name" class="form-input" type="text" placeholder="Block name" maxlength="80" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="edit-block-minutes">Duration (minutes)</label>
+            <input id="edit-block-minutes" class="form-input" type="number" min="1" max="360" step="1" />
+            <div id="edit-duration-presets" class="duration-presets" role="group" aria-label="Quick duration presets">
+              <button type="button" class="duration-chip" data-minutes="5">5m</button>
+              <button type="button" class="duration-chip" data-minutes="10">10m</button>
+              <button type="button" class="duration-chip" data-minutes="15">15m</button>
+              <button type="button" class="duration-chip" data-minutes="25">25m</button>
+              <button type="button" class="duration-chip" data-minutes="45">45m</button>
+              <button type="button" class="duration-chip" data-minutes="60">60m</button>
+            </div>
+            <p id="edit-block-error" class="form-error hidden" role="alert"></p>
+          </div>
+
+          <div class="modal-actions">
+            <button id="cancel-edit-btn" type="button" class="secondary-btn">Cancel</button>
+            <button id="save-edit-btn" type="button" class="primary-btn">Save Changes</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- In-App Add Block Modal Backdrop -->
+      <div id="add-block-modal" class="inline-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
+        <div class="inline-modal-card add-block-modal-card">
+          <div class="window-header modal-header">
+            <div id="add-modal-title" class="window-title">Add time block</div>
+            <button id="close-add-block-btn" type="button" class="window-close-btn" aria-label="Close add block dialog" title="Close">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <fieldset class="block-type-fieldset">
+            <legend class="sr-only">Block type</legend>
+            <div class="block-type-selector">
+              <label class="type-card">
+                <input type="radio" name="block-type" value="task" checked />
+                <div class="type-card-content">
+                  <span class="type-title">Task</span>
+                  <p>Focus on an active work item.</p>
+                </div>
+              </label>
+              <label class="type-card">
+                <input type="radio" name="block-type" value="break" />
+                <div class="type-card-content">
+                  <span class="type-title">Break</span>
+                  <p>Rest and recharge between sessions.</p>
+                </div>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="form-group">
+            <label class="form-label" for="block-name">Block Name</label>
+            <input id="block-name" class="form-input" placeholder="e.g. Code Review, Reading, Stretch" maxlength="80" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="block-minutes">Duration (minutes)</label>
+            <input id="block-minutes" class="form-input" type="number" min="1" max="360" step="1" value="25" />
+            <div id="add-duration-presets" class="duration-presets" role="group" aria-label="Quick duration presets">
+              <button type="button" class="duration-chip" data-minutes="5">5m</button>
+              <button type="button" class="duration-chip" data-minutes="10">10m</button>
+              <button type="button" class="duration-chip" data-minutes="15">15m</button>
+              <button type="button" class="duration-chip" data-minutes="25">25m</button>
+              <button type="button" class="duration-chip" data-minutes="45">45m</button>
+              <button type="button" class="duration-chip" data-minutes="60">60m</button>
+            </div>
+            <p id="add-block-error" class="form-error hidden" role="alert"></p>
+          </div>
+
+          <div class="modal-actions">
+            <button id="cancel-add-block-btn" type="button" class="secondary-btn">Cancel</button>
+            <button id="save-block-btn" type="button" class="primary-btn">Save block</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- In-App Settings Modal Backdrop -->
+      <div id="settings-modal" class="inline-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+        <div class="modal-card settings-card-window in-app-settings-card">
+          <div class="window-header settings-window-header">
+            <div id="settings-modal-title" class="window-title">Settings</div>
+            <button id="close-settings-btn" type="button" class="window-close-btn" aria-label="Close settings" title="Close settings">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="settings-scroll-content">
+            <!-- Section: Session & Audio -->
+            <div class="settings-section-title">General</div>
+
+            <label class="settings-option">
+              <div class="settings-option-header">
+                <div class="settings-option-title">Auto-Start Task</div>
+                <input id="auto-start-task" type="checkbox" />
+              </div>
+              <div class="settings-option-description">Automatically start next block when the current one finishes.</div>
+            </label>
+
+            <label class="settings-option">
+              <div class="settings-option-header">
+                <div class="settings-option-title">Completion Sound</div>
+                <input id="sound-enabled" type="checkbox" />
+              </div>
+              <div class="settings-option-description">Play audio chime when a task or break completes.</div>
+            </label>
+
+            <div class="settings-option">
+              <div class="settings-option-header">
+                <label class="settings-option-title" for="sound-volume">Chime Volume</label>
+                <span id="volume-val" class="settings-badge">80%</span>
+              </div>
+              <input id="sound-volume" type="range" min="0" max="100" value="80" aria-valuetext="80%" class="settings-range" />
+            </div>
+
+            <label class="settings-option">
+              <div class="settings-option-header">
+                <div class="settings-option-title">Desktop Notifications</div>
+                <input id="native-notification" type="checkbox" />
+              </div>
+              <div class="settings-option-description">Show system notifications when intervals finish.</div>
+            </label>
+
+            <!-- Section: Color Scheme Customization -->
+            <div class="settings-section-divider"></div>
+            <div class="settings-section-header">
+              <div class="settings-section-title">Color Scheme</div>
+              <button id="reset-theme-btn" type="button" class="pill-btn" title="Reset to default theme">Reset</button>
+            </div>
+
+            <!-- Presets Row -->
+            <div class="theme-presets-row">
+              <button type="button" class="theme-preset-chip" data-theme="rose">
+                <span class="theme-preview-dot"></span> Rose
+              </button>
+              <button type="button" class="theme-preset-chip" data-theme="lavender">
+                <span class="theme-preview-dot"></span> Lavender
+              </button>
+              <button type="button" class="theme-preset-chip" data-theme="matcha">
+                <span class="theme-preview-dot"></span> Matcha
+              </button>
+              <button type="button" class="theme-preset-chip" data-theme="sunset">
+                <span class="theme-preview-dot"></span> Sunset
+              </button>
+              <button type="button" class="theme-preset-chip" data-theme="midnight">
+                <span class="theme-preview-dot"></span> Midnight
+              </button>
+            </div>
+
+            <!-- Custom Color Pickers -->
+            <div class="custom-colors-grid">
+              <label class="color-picker-item">
+                <div class="color-picker-label">Background</div>
+                <div class="color-picker-wrap">
+                  <input type="color" id="theme-bg" class="color-swatch-input" />
+                  <span id="theme-bg-val" class="color-hex-label">#FCF8F8</span>
+                </div>
+              </label>
+
+              <label class="color-picker-item">
+                <div class="color-picker-label">Card Surface</div>
+                <div class="color-picker-wrap">
+                  <input type="color" id="theme-card" class="color-swatch-input" />
+                  <span id="theme-card-val" class="color-hex-label">#FFFFFF</span>
+                </div>
+              </label>
+
+              <label class="color-picker-item">
+                <div class="color-picker-label">Accent / Dial</div>
+                <div class="color-picker-wrap">
+                  <input type="color" id="theme-accent" class="color-swatch-input" />
+                  <span id="theme-accent-val" class="color-hex-label">#E87A7A</span>
+                </div>
+              </label>
+
+              <label class="color-picker-item">
+                <div class="color-picker-label">Time Block</div>
+                <div class="color-picker-wrap">
+                  <input type="color" id="theme-task" class="color-swatch-input" />
+                  <span id="theme-task-val" class="color-hex-label">#FFF5F5</span>
+                </div>
+              </label>
+
+              <label class="color-picker-item">
+                <div class="color-picker-label">Break Block</div>
+                <div class="color-picker-wrap">
+                  <input type="color" id="theme-break" class="color-swatch-input" />
+                  <span id="theme-break-val" class="color-hex-label">#48A87C</span>
+                </div>
+              </label>
+            </div>
+
+            <!-- Section: Support the Maker -->
+            <div class="settings-section-divider"></div>
+            <div class="settings-section-header">
+              <div class="settings-section-title">Support the Maker ☕</div>
+            </div>
+
+            <div class="support-card">
+              <p class="support-card-desc">
+                Pomomo is free and open-source. If it brings calm and focus to your day, consider supporting its creator!
+              </p>
+              <div class="support-links-row">
+                <button id="support-kofi-btn" type="button" class="support-action-btn kofi-btn" title="Buy me a coffee on Ko-fi">
+                  <span class="support-btn-icon" aria-hidden="true">☕</span> Ko-fi
+                </button>
+                <button id="support-patreon-btn" type="button" class="support-action-btn patreon-btn" title="Support on Patreon">
+                  <span class="support-btn-icon" aria-hidden="true">💖</span> Patreon
+                </button>
+                <button id="support-website-btn" type="button" class="support-action-btn website-btn" title="Creator Website">
+                  <span class="support-btn-icon" aria-hidden="true">🌐</span> Website
+                </button>
+              </div>
+              <div class="support-card-footer">
+                <span>Pomomo v1.0.0 • Free &amp; Open-Source • Made with ❤️</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- In-App Confirmation Modal Backdrop -->
+      <div id="confirm-modal" class="inline-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+        <div class="inline-modal-card confirm-modal-card">
+          <div class="window-header modal-header">
+            <div id="confirm-modal-title" class="window-title">Clear session queue?</div>
+            <button id="close-confirm-btn" type="button" class="window-close-btn" aria-label="Close confirmation dialog" title="Close">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <p id="confirm-modal-message" class="confirm-modal-message">
+            This will remove all blocks from your current queue and stop the timer.
+          </p>
+          <div class="modal-actions">
+            <button id="cancel-confirm-btn" type="button" class="secondary-btn">Cancel</button>
+            <button id="ok-confirm-btn" type="button" class="primary-btn">Clear Queue</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="add-block.js"></script>
+    <script src="settings.js"></script>
+    <script src="renderer.js"></script>
+  </body>
+</html>
